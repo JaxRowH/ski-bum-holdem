@@ -61,6 +61,11 @@ h1{cursor:default;user-select:none;-webkit-user-select:none}
 #pokey{position:fixed;z-index:30;left:50%;bottom:10px;transform:translateX(-50%);width:min(680px,calc(100% - 20px));background:var(--snow);color:var(--deep);border:5px solid var(--deep);outline:4px solid var(--gold);padding:12px 16px;display:grid;grid-template-columns:132px minmax(0,1fr);gap:4px 16px;align-items:center}#pokey[hidden]{display:none}
 #pokey .face{position:relative;width:132px;height:132px}#pokey .face img{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}#pokey .face img+img{opacity:0}#pokey b{display:block;font-size:21px;color:#b3201a}#pokey p{margin:2px 0 10px}#pokey .row{margin:0;align-items:center}#pokey button{min-height:42px;padding:6px 14px;background:#d5e5e0}#pokey button.go{background:var(--red)}#pokey button.off{background:none;border:0;text-decoration:underline;font-size:15px;padding:0 4px;color:#3d5c5d}#pokey button:focus-visible{outline-color:#2f6fd0}
 .talking main{padding-bottom:280px}
+#joy{display:none;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.joy #play{display:grid;grid-template-columns:156px minmax(0,1fr);gap:10px 14px;margin-top:12px;touch-action:manipulation}.joy #panel{display:contents}.joy #panel>p{grid-column:1/-1;margin:0;font-size:15px}
+.joy #joy{display:grid;place-items:center;height:156px}#joy .base{position:relative;width:148px;height:148px;border-radius:50%;background:var(--deep);border:6px solid var(--panel);display:grid;place-items:center}#joy .base:before,#joy .base:after{content:"";position:absolute;top:50%;margin-top:-9px;border:9px solid transparent}#joy .base:before{left:2px;border-right-color:var(--dim);border-left-width:0}#joy .base:after{right:2px;border-left-color:var(--dim);border-right-width:0}#joy .knob{position:relative;z-index:1;width:68px;height:68px;border-radius:50%;background:var(--red);border:5px solid #a82a22;box-shadow:inset 0 7px 0 #ff9a8a}
+.joy .pads{grid-template-columns:repeat(auto-fit,minmax(76px,1fr));align-content:center;margin:0;width:100%;max-width:340px;justify-self:end;-webkit-touch-callout:none}.joy .pad{min-height:74px;padding:4px 2px}.joy .pad b,.joy .pad small{font-size:14px}.joy .pad:first-child:not(:has(~.pad:enabled)){min-height:130px}.joy .pad:disabled{display:none}
+@media(orientation:landscape) and (max-height:520px){.joy main{padding-top:0}.joy header{display:none}.joy #play{display:block;margin:0}.joy #joy,.joy .pads{position:fixed;bottom:10px;z-index:5;width:calc((100vw - min(92vh,100vw - 32px))/2 - 20px)}.joy #joy{left:8px}.joy .pads{right:8px;gap:6px;grid-template-columns:minmax(0,1fr)}.joy .pad{min-height:54px;padding:4px}.joy #panel>p{display:none}}
 @media(max-width:600px){#pokey{grid-template-columns:88px minmax(0,1fr);gap:4px 10px;padding:10px;font-size:16px}#pokey .face{width:88px;height:88px;align-self:start}}
 @media(prefers-reduced-motion:no-preference){#pokey .face{animation:hop .5s 3 steps(2)}#pokey .face img+img{animation:yap .28s 7 steps(1)}}@keyframes hop{50%{transform:translateY(-8px)}}@keyframes yap{0%{opacity:1}50%{opacity:0}}
 .tw{color:#8ff0b0}.event{border:4px dashed var(--gold);background:var(--deep);padding:10px 14px;margin-bottom:14px;max-width:620px}.event b{color:var(--gold);font-size:20px}.event p{margin:2px 0 8px}.final{color:#ff9a8a;font-size:19px}
@@ -73,7 +78,7 @@ h1{cursor:default;user-select:none;-webkit-user-select:none}
 <main>
 <header><h1>Ski bum hold'em</h1><span>Day <b id="day">1</b></span><span>Cash <b id="cash">$0</b></span><span>Fame <b id="fame">0</b></span><button class="tog" id="t-music">Music on</button><button class="tog" id="t-sfx">Sound on</button><button class="tog" id="t-save">Save game</button></header>
 <div id="stage"><canvas id="c" width="320" height="200" role="img" aria-label="Game view"></canvas><div id="hud"></div><div id="pop"></div></div>
-<div id="panel"></div>
+<div id="play"><div id="joy" aria-hidden="true"><div class="base"><div class="knob"></div></div></div><div id="panel"></div></div>
 </main>
 <div id="tip" role="tooltip" hidden></div>
 <dialog id="saves" aria-labelledby="s-title"><h2 id="s-title">Game saved</h2><p id="s-now"></p>
@@ -596,8 +601,8 @@ function eventCard(p){const e=EVENTS[S.ev];return e&&e.on===p?`<div class="event
 function wardrobe(){return`<h3>Wardrobe</h3><p>Outfits only change how you look. Hats come from winning big fights. Jackets and skis come from S grades. You have ${S.st.s} so far.</p>${['hat','jacket','skis'].map(s=>`<div class="fits"><button data-a="wear:${s}." id="b-wear-${s}-" class="${S.fit[s]?'':'on'}"><img src="${fitPic(s,'')}" alt=""><span>${{hat:'Usual hat',jacket:'Usual jacket',skis:'Usual skis'}[s]}</span></button>${FITS.filter(f=>f.slot===s).map(f=>{const ok=gotFit(f);return`<button data-a="wear:${s}.${f.id}" id="b-wear-${s}-${f.id}" ${ok?'':'disabled'} class="${S.fit[s]===f.id?'on':''}"><img src="${fitPic(s,f.id)}" alt=""><span>${ok?f.n:f.s?`Get ${f.s} S grade${f.s>1?'s':''}`:S.met[BOSS[f.boss].gate]?'Beat '+BOSS[f.boss].n:'???'}</span></button>`}).join('')}</div>`).join('')}`}
 
 const VIEW={
- ski(){const nt=note?`<p>${note}</p>`:'';if(R)return`<div class="pads">${AIRFAM.map(k=>[k,FAM[k]]).map(([k,f])=>famOpen(k)?`<button class="pad" tabindex="-1" data-t="${k}"><b>${f.tr[nextTrick(k,R)][0]}</b><small>${f.key}</small></button>`:`<button class="pad" disabled><b>Locked</b><small>${f.n}</small></button>`).join('')}</div>${R.boss?`<p>Land tricks and grinds to hurt ${R.boss.def.n}. Bigger combos hit harder. Dodge whatever comes at you: you are safe while you are in the air or on a rail.</p>`:''}<p ${R.boss?'hidden':''}>Hit a ramp, then do tricks with the keys or buttons above. Slow tricks pay the most. Mixing types pays more than repeating one.${S.up.rail?' Ride onto a rail to grind it, and steer against the wobble to stay on.':''}</p>`;
-  return`<h2>${MTN[S.mtn].n}</h2>${nt}${MTN[S.mtn].tw?`<p class="tw">${MTN[S.mtn].tw}</p>`:''}${bossReady(bossUp())&&!S.met[bossUp().gate]?'':eventCard('ski')}${S.met[bossUp()?.gate]?bossCard(true):''}<p>Ski for cash. Steer with the arrow keys, or hold the left or right side of the picture. Hit orange ramps to jump, then press space or tap to spin. If you land mid-trick, you crash and lose that jump's pay.</p><div class="row">${btn('drop','Drop in',S.met[bossUp()?.gate]?'':'go')}</div>${S.met[bossUp()?.gate]?'':bossCard()}${MTN.filter(m=>own(m.id)).length>1?`<h3>Pick a mountain</h3><div class="row">${MTN.map((m,i)=>[m,i]).filter(([m])=>own(m.id)).sort((a,b)=>a[0].pay-b[0].pay).map(([m,i])=>btn('mtn:'+i,m.n+(i===S.mtn?', skiing here':''),'',i===S.mtn)).join('')}</div>`:''}`},
+ ski(){const nt=note?`<p>${note}</p>`:'';if(R)return`<div class="pads">${AIRFAM.map(k=>[k,FAM[k]]).map(([k,f])=>famOpen(k)?`<button class="pad" tabindex="-1" data-t="${k}"><b>${f.tr[nextTrick(k,R)][0]}</b><small>${joyOn()?f.n:f.key}</small></button>`:`<button class="pad" disabled><b>Locked</b><small>${f.n}</small></button>`).join('')}</div>${R.boss?`<p>Land tricks and grinds to hurt ${R.boss.def.n}. Bigger combos hit harder. Dodge whatever comes at you: you are safe while you are in the air or on a rail.</p>`:''}<p ${R.boss?'hidden':''}>Hit a ramp, then do tricks with the ${joyOn()?'':'keys or '}buttons above. Slow tricks pay the most. Mixing types pays more than repeating one.${S.up.rail?' Ride onto a rail to grind it, and steer against the wobble to stay on.':''}</p>`;
+  return`<h2>${MTN[S.mtn].n}</h2>${nt}${MTN[S.mtn].tw?`<p class="tw">${MTN[S.mtn].tw}</p>`:''}${bossReady(bossUp())&&!S.met[bossUp().gate]?'':eventCard('ski')}${S.met[bossUp()?.gate]?bossCard(true):''}<p>Ski for cash. ${TOUCH?'Steer with the joystick. Hit orange ramps to jump, then tap a trick button to spin.':'Steer with the arrow keys, or hold the left or right side of the picture. Hit orange ramps to jump, then press space or click to spin.'} If you land mid-trick, you crash and lose that jump's pay.</p><div class="row">${btn('drop','Drop in',S.met[bossUp()?.gate]?'':'go')}</div>${S.met[bossUp()?.gate]?'':bossCard()}${MTN.filter(m=>own(m.id)).length>1?`<h3>Pick a mountain</h3><div class="row">${MTN.map((m,i)=>[m,i]).filter(([m])=>own(m.id)).sort((a,b)=>a[0].pay-b[0].pay).map(([m,i])=>btn('mtn:'+i,m.n+(i===S.mtn?', skiing here':''),'',i===S.mtn)).join('')}</div>`:''}`},
  skiEnd(){if(R.boss)return fightEnd();return`<h2>You made ${$$(R.earned)}</h2>${gradeCard()}${R.fit?`<p class="tw">New ${R.fit.slot==='skis'?'skis':R.fit.slot} for your wardrobe: ${R.fit.n}! Put ${R.fit.slot==='skis'?'them':'it'} on in your van.</p>`:''}${R.news.length?`<p>New in your trick book: ${R.news.join(', ')}.</p>`:''}${R.rec?'<p>New best run! Your fame went up, so poker tables will take bigger buy-ins from you.</p>':''}${bossCard()}<div class="row">${btn('lobby','Go play poker','go')}${btn('van','Skip to the van')}</div>`},
  lobby(){if(!own(TABLES[tb].id))tb=0;const lim=tableLimit(tb),b=[.25,.5,1].map(f=>Math.floor(Math.min(S.money,lim*f)));
   return`<h2>Pick a table</h2>${eventCard('lobby')}<div class="row">${TABLES.map((t,i)=>btn('tb:'+i,own(t.id)?t.n:'Locked table',i===tb?'go':'',!own(t.id))).join('')}</div>
@@ -624,7 +629,7 @@ function oddsNow(){const k=T.my.join()+T.shown;if(k!==oddsKey){oddsKey=k;oddsVal
 // uses everything you are allowed to see, including peeked cards
 function myOdds(){const bd=seen(T),riv=own('future')&&T.shown>2&&T.shown<5?[T.bd[4]]:[],pk=own('peek')?[T.his[0]]:[],used=[...T.my,...bd,...riv,...pk],d=DECK.filter(c=>!used.includes(c));let w=0;
  for(let i=0;i<500;i++){shuffle(d);const h=[...pk,...d.slice(0,2-pk.length)],b=[...bd,...riv],f=[...b,...d.slice(2,2+5-b.length)],r=cmp(rank([...T.my,...f]),rank([...h,...f]));w+=r>0?1:r?0:.5}return w/500}
-function render(){hideTip();{const b=el('t-save');b.textContent=saveOk?'Save game':'Not saving!';b.disabled=!!skiing()||S.phase==='table'&&!!T&&!T.over}el('day').textContent=S.day;el('cash').textContent=$$(S.money);el('fame').textContent=fmt(S.fame);
+function render(){hideTip();document.body.classList.toggle('joy',joyOn());if(!joyOn())joyDrop();{const b=el('t-save');b.textContent=saveOk?'Save game':'Not saving!';b.disabled=!!skiing()||S.phase==='table'&&!!T&&!T.over}el('day').textContent=S.day;el('cash').textContent=$$(S.money);el('fame').textContent=fmt(S.fame);
  el('stage').className=S.mtn===2&&(S.phase==='ski'||S.phase==='skiEnd')?'moon':'';el('stage').classList.toggle('fight',!!R?.boss&&S.phase==='ski');
  const id=document.activeElement?.id;el('panel').innerHTML=VIEW[S.phase]();
  const same=id&&el(id);if(same&&!same.disabled)same.focus({preventScroll:true});else if(id?.startsWith('b-'))el('panel').querySelector('.go:not(:disabled)')?.focus({preventScroll:true});
@@ -637,8 +642,8 @@ const DO={
  end(){SFX.click();go('end')},
  pokey(){SFX.click();if(S.quiet)S.quiet=0;else S.tips={};save();render()},
  mull(){mulligan(T);SFX.card();SFX.card(.12);save();render()},
- drop(){SFX.drop();R=startRun();parts=[];trail=[];tap=false;touch=0;document.activeElement?.blur();render();cv.scrollIntoView({block:'nearest'})},
- boss(){const b=bossUp();if(!b||!S.met[b.gate])return;SFX.boss();R=newFight(b);parts=[];trail=[];tap=false;touch=0;document.activeElement?.blur();render();cv.scrollIntoView({block:'nearest'})},
+ drop(){SFX.drop();R=startRun();parts=[];trail=[];tap=false;touch=0;document.activeElement?.blur();render();showRun()},
+ boss(){const b=bossUp();if(!b||!S.met[b.gate])return;SFX.boss();R=newFight(b);parts=[];trail=[];tap=false;touch=0;document.activeElement?.blur();render();showRun()},
  lobby(){SFX.click();msg='';go('lobby')},van(){SFX.click();msg='';go('van')},tb(i){SFX.click();tb=+i;render()},
  sit(b){T=sitDown(tb,+b);S.phase='table';dealSounds();save();render()},
  fold(){move('fold')},call(){move('call')},bet(){move('bet')},allin(){move('allin')},
@@ -678,11 +683,23 @@ addEventListener('resize',()=>{if(S.phase==='van')placeWeb()});
 const TKEY={' ':'spin',arrowup:'flip',w:'flip',arrowdown:'grab',s:'grab',x:'cork',c:'star'};
 el('panel').addEventListener('pointerdown',e=>{const b=e.target.closest('[data-t]');if(b&&skiing()){e.preventDefault();tap=b.dataset.t}});
 const skiing=()=>S.phase==='ski'&&R;
+// ===== JOYSTICK: shown during a run on touch screens. Pushing further steers harder =====
+const joyOn=()=>!!skiing()&&(TOUCH||lastPtr==='touch');
+const showRun=()=>cv.scrollIntoView({block:joyOn()?'start':'nearest'});
+let joyId=null;
+function joyMove(e){const r=el('joy').querySelector('.base').getBoundingClientRect();let x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;const d=Math.hypot(x,y),m=38;if(d>m){x*=m/d;y*=m/d}el('joy').querySelector('.knob').style.transform=`translate(${x}px,${y}px)`;
+ const p=Math.min(1,Math.abs(e.clientX-r.left-r.width/2)/34);touch=p<.15?0:Math.sign(x)*(p-.15)/.85}
+function joyDrop(){if(joyId===null)return;joyId=null;touch=0;el('joy').querySelector('.knob').style.transform=''}
+el('joy').addEventListener('pointerdown',e=>{if(joyId!==null||!skiing())return;e.preventDefault();joyId=e.pointerId;try{el('joy').setPointerCapture(joyId)}catch{}joyMove(e)});
+el('joy').addEventListener('pointermove',e=>{if(e.pointerId===joyId)joyMove(e)});
+for(const n of['pointerup','pointercancel','lostpointercapture'])el('joy').addEventListener(n,e=>{if(e.pointerId===joyId)joyDrop()});
+el('play').addEventListener('contextmenu',e=>{if(joyOn())e.preventDefault()});
 addEventListener('keydown',e=>{if(!skiing())return;if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' '].includes(e.key))e.preventDefault();const tk=TKEY[e.key.toLowerCase()];if(tk&&!e.repeat)tap=tk;keys[e.key.toLowerCase()]=1});
-addEventListener('keyup',e=>{delete keys[e.key.toLowerCase()]});addEventListener('blur',()=>{keys={};touch=0});
-cv.addEventListener('pointerdown',e=>{if(!skiing())return;cv.setPointerCapture(e.pointerId);const r=cv.getBoundingClientRect();touch=e.clientX<r.left+r.width/2?-1:1;tap=true});
-cv.addEventListener('pointermove',e=>{if(!touch)return;const r=cv.getBoundingClientRect();touch=e.clientX<r.left+r.width/2?-1:1});
-for(const n of['pointerup','pointercancel'])cv.addEventListener(n,()=>touch=0);
+addEventListener('keyup',e=>{delete keys[e.key.toLowerCase()]});addEventListener('blur',()=>{keys={};touch=0;joyDrop()});
+let side=false; // holding a side of the picture steers, but only when there is no joystick
+cv.addEventListener('pointerdown',e=>{if(!skiing())return;if(joyOn()){tap=true;return}side=true;cv.setPointerCapture(e.pointerId);const r=cv.getBoundingClientRect();touch=e.clientX<r.left+r.width/2?-1:1;tap=true});
+cv.addEventListener('pointermove',e=>{if(!side||!touch)return;const r=cv.getBoundingClientRect();touch=e.clientX<r.left+r.width/2?-1:1});
+for(const n of['pointerup','pointercancel'])cv.addEventListener(n,()=>{if(side)touch=0;side=false});
 
 // ===== SOUND: everything is synthesised, no audio files =====
 const AKEY='ski-bum-holdem-audio';let opt={sfx:true,music:true};try{opt={...opt,...JSON.parse(localStorage.getItem(AKEY))}}catch{}
@@ -1228,7 +1245,7 @@ const inBoss=k=>()=>!!skiing()&&!!R.boss&&!R.over&&R.boss.i===k,onScreen=(p,f)=>
 const TIPS=[
  {id:'hi',when:()=>!skiing(),say:['Hey! I’m Pokey. I’m a poker chip with skis. Nobody knows why, so please stop asking.','Here’s how to be a ski bum. Ski by day to make cash. Play poker by night to grow it. Then spend it all on upgrades in your van.']},
  {id:'old',when:()=>!skiing()&&S.tips.old===1,say:['Hey! I’m Pokey. I’m a poker chip with skis, and I just moved in. You already know the basics, so I’ll only pop up when something new happens.','Want the full tutorial anyway? Press “Replay Pokey’s tutorial” near the bottom of your van screen.']},
- {id:'ski',when:onScreen('ski'),say:['Steer with the left and right arrow keys, or hold the left or right side of the picture. Trees hurt. Trust me, I’m round and I still hit them.','Ride over an orange ramp to jump. In the air, press space or tap the picture to spin. Finish your trick before you land, or you crash and lose that jump’s pay.','That’s it! Press “Drop in” when you’re ready.']},
+ {id:'ski',when:onScreen('ski'),say:[(TOUCH?'Steer with the joystick under the picture. Push it further to turn harder.':'Steer with the left and right arrow keys, or hold the left or right side of the picture.')+' Trees hurt. Trust me, I’m round and I still hit them.','Ride over an orange ramp to jump. In the air, '+(TOUCH?'tap the trick button':'press space or click the picture')+' to spin. Finish your trick before you land, or you crash and lose that jump’s pay.','That’s it! Press “Drop in” when you’re ready.']},
  {id:'grade',when:onScreen('skiEnd',()=>!R?.boss),say:['You got graded! Landing more tricks, mixing different types and doing combos all raise your grade. Crashes lower it. Better grades pay more.','Don’t worry about an F. Everybody starts there. Skiing also earns you fame, and fame lets you bet more at poker.']},
  {id:'lobby',when:onScreen('lobby',()=>S.money>=10),say:['Poker time! This is where I shine. Pick how much money to bring. That’s your buy-in, and it’s the most you can lose tonight.']},
  {id:'broke',when:onScreen('lobby',()=>S.money<10),say:['You need $10 to play poker. No shame in it. Skip to the van, get some sleep, and ski again tomorrow. Skiing is always free.']},
